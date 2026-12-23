@@ -1,0 +1,6 @@
+{
+  "name": "Tatkal Ready",
+  "description": "Pre-save train journeys and passengers, track live IST Tatkal AC/SL countdowns, get opening alerts, and copy details in one tap for official IRCTC booking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
