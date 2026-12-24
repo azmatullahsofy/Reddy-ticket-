@@ -70,10 +70,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.IndianStations
 import com.example.data.PassengerEntity
 import com.example.data.PaymentMethod
+import com.example.data.PopularTrains
 import com.example.data.QuotaType
 import com.example.data.RailClass
 import com.example.data.TripEntity
 import com.example.ui.components.EmptyIllustrationCard
+import com.example.ui.components.PrepTicketPassCard
 import com.example.ui.components.RouteHeadline
 import com.example.ui.components.StatusPill
 import com.example.ui.i18n.AppCopy
@@ -217,13 +219,13 @@ fun TripsScreen(
                 }
             } else {
                 items(filteredTrips, key = { it.id }) { trip ->
-                    val assignedCount = trip.passengerIds().count { id ->
-                        passengers.any { it.id == id }
+                    val assignedPax = trip.passengerIds().mapNotNull { id ->
+                        passengers.firstOrNull { it.id == id }
                     }
                     TripCard(
                         trip = trip,
                         isActive = trip.id == effectiveActiveId,
-                        assignedCount = assignedCount,
+                        assignedPassengers = assignedPax,
                         copy = copy,
                         onSetActive = { onSetActiveTrip(trip.id) },
                         onLaunchDeck = { onLaunchDeckForTrip(trip.id) },
@@ -264,7 +266,7 @@ fun TripsScreen(
 private fun TripCard(
     trip: TripEntity,
     isActive: Boolean,
-    assignedCount: Int,
+    assignedPassengers: List<PassengerEntity>,
     copy: AppCopy,
     onSetActive: () -> Unit,
     onLaunchDeck: () -> Unit,
@@ -272,170 +274,106 @@ private fun TripCard(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val openEpoch = if (trip.quota.isTatkal) {
-        TatkalTimeUtil.tripOpeningEpochMs(trip.journeyDateIso, trip.railClass.isAc)
-    } else null
-
-    Surface(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("trip_card_${trip.id}"),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = if (isActive) 2.dp else 1.dp,
-            color = if (isActive) MaterialTheme.colorScheme.secondary
-            else MaterialTheme.colorScheme.outlineVariant
-        )
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (isActive) {
-                        StatusPill(
-                            text = copy.activeBadge,
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
-                        )
-                    }
-                    StatusPill(
-                        text = "${trip.classCode} · ${trip.quotaCode}",
-                        containerColor = if (trip.quota.isTatkal) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        contentColor = if (trip.quota.isTatkal) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier.testTag("edit_trip_${trip.id}")
-                    ) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit trip", modifier = Modifier.size(19.dp))
-                    }
-                    IconButton(
-                        onClick = onDuplicate,
-                        modifier = Modifier.testTag("duplicate_trip_${trip.id}")
-                    ) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Duplicate trip", modifier = Modifier.size(19.dp))
-                    }
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.testTag("delete_trip_${trip.id}")
-                    ) {
-                        Icon(
-                            Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete trip",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-
-            RouteHeadline(fromCode = trip.fromCode, toCode = trip.toCode)
-
-            Text(
-                text = buildString {
-                    append(TatkalTimeUtil.formatIsoDisplay(trip.journeyDateIso))
-                    if (trip.trainNumber.isNotBlank()) append(" · #${trip.trainNumber}")
-                    if (trip.trainName.isNotBlank()) append(" ${trip.trainName}")
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+        PrepTicketPassCard(
+            trip = trip,
+            passengers = assignedPassengers
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = if (isActive) 1.5.dp else 1.dp,
+                color = if (isActive) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.outlineVariant
             )
-
-            if (openEpoch != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "Opens: ${TatkalTimeUtil.formatShortDateTimeIst(openEpoch)}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Group,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "$assignedCount traveler(s)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (isActive) {
+                            StatusPill(
+                                text = copy.activeBadge,
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
+                        }
+                        StatusPill(
+                            text = trip.paymentMethod.label.substringBefore(" "),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onEdit,
+                            modifier = Modifier.testTag("edit_trip_${trip.id}")
+                        ) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "Edit trip", modifier = Modifier.size(19.dp))
+                        }
+                        IconButton(
+                            onClick = onDuplicate,
+                            modifier = Modifier.testTag("duplicate_trip_${trip.id}")
+                        ) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Duplicate trip", modifier = Modifier.size(19.dp))
+                        }
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier.testTag("delete_trip_${trip.id}")
+                        ) {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                contentDescription = "Delete trip",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 }
-                Text(
-                    text = trip.paymentMethod.label.substringBefore(" "),
-                    fontFamily = JetBrainsMonoFamily,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (!isActive) {
-                    OutlinedButton(
-                        onClick = onSetActive,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (!isActive) {
+                        OutlinedButton(
+                            onClick = onSetActive,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("set_active_trip_${trip.id}")
+                        ) {
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(copy.setActiveLabel)
+                        }
+                    }
+                    Button(
+                        onClick = onLaunchDeck,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("set_active_trip_${trip.id}")
+                            .testTag("launch_deck_trip_${trip.id}")
                     ) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(copy.setActiveLabel)
+                        Text(copy.actionSpeedDeck)
                     }
-                }
-                Button(
-                    onClick = onLaunchDeck,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("launch_deck_trip_${trip.id}")
-                ) {
-                    Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(copy.actionSpeedDeck)
                 }
             }
         }
@@ -489,6 +427,41 @@ private fun TripEditorSheet(
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp
         )
+
+        // One-Tap Popular Express Train Presets
+        Text(
+            text = "Quick Fill Popular Express Trains",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PopularTrains.list.forEach { preset ->
+                FilterChip(
+                    selected = trainNumber == preset.number,
+                    onClick = {
+                        fromCode = preset.fromCode
+                        toCode = preset.toCode
+                        trainNumber = preset.number
+                        trainName = preset.name
+                        railClass = preset.defaultClass
+                        errorMsg = ""
+                    },
+                    label = {
+                        Text(
+                            text = "${preset.number} ${preset.fromCode}→${preset.toCode}",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 11.sp
+                        )
+                    },
+                    modifier = Modifier.testTag("train_preset_${preset.number}")
+                )
+            }
+        }
 
         // From / Swap / To
         Row(

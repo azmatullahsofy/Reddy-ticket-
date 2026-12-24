@@ -68,6 +68,16 @@ object TatkalTimeUtil {
         return fmt.format(epoch)
     }
 
+    fun offsetIsoDays(isoDate: String, deltaDays: Int): String {
+        val epoch = parseIsoToEpochMidnightIst(isoDate) ?: return isoDate
+        val cal = istCalendar(epoch)
+        cal.add(Calendar.DAY_OF_YEAR, deltaDays)
+        val fmt = SimpleDateFormat("dd MMM yyyy (EEE)", Locale.US).apply {
+            timeZone = IST_ZONE
+        }
+        return fmt.format(cal.timeInMillis)
+    }
+
     fun formatIsoForIrctc(isoDate: String): String {
         val epoch = parseIsoToEpochMidnightIst(isoDate) ?: return isoDate
         val fmt = SimpleDateFormat("dd/MM/yyyy", Locale.US).apply {

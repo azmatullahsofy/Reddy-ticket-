@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Schedule
@@ -47,6 +49,7 @@ import com.example.ui.i18n.copyFor
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PassengersScreen
 import com.example.ui.screens.SpeedDeckScreen
+import com.example.ui.screens.ToolsScreen
 import com.example.ui.screens.TripsScreen
 import kotlinx.coroutines.launch
 
@@ -81,7 +84,8 @@ fun TatkalApp(
         NavDestination(AppTab.HOME, copy.navPrep, Icons.Rounded.Schedule, Icons.Outlined.Schedule, "nav_home"),
         NavDestination(AppTab.TRIPS, copy.navTrips, Icons.Rounded.ConfirmationNumber, Icons.Outlined.ConfirmationNumber, "nav_trips"),
         NavDestination(AppTab.PASSENGERS, copy.navPassengers, Icons.Rounded.Group, Icons.Outlined.Group, "nav_passengers"),
-        NavDestination(AppTab.DECK, copy.navDeck, Icons.Rounded.Bolt, Icons.Outlined.Bolt, "nav_deck")
+        NavDestination(AppTab.DECK, copy.navDeck, Icons.Rounded.Bolt, Icons.Outlined.Bolt, "nav_deck"),
+        NavDestination(AppTab.TOOLS, copy.navTools, Icons.Rounded.Calculate, Icons.Outlined.Calculate, "nav_tools")
     )
 
     BackHandler(enabled = state.currentTab != AppTab.HOME) {
@@ -154,6 +158,7 @@ fun TatkalApp(
                                 onSelectSlot = viewModel::selectSlot,
                                 onToggleLanguage = viewModel::toggleLanguage,
                                 onLaunchSpeedDeck = { viewModel.selectTab(AppTab.DECK) },
+                                onOpenTools = { viewModel.selectTab(AppTab.TOOLS) },
                                 onAddFirstTrip = {
                                     autoOpenNewTrip = true
                                     viewModel.selectTab(AppTab.TRIPS)
@@ -213,6 +218,10 @@ fun TatkalApp(
                                     autoOpenNewTrip = true
                                     viewModel.selectTab(AppTab.TRIPS)
                                 }
+                            )
+
+                            AppTab.TOOLS -> ToolsScreen(
+                                language = state.language
                             )
                         }
                     }

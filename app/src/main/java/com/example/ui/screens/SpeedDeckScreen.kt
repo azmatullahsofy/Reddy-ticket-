@@ -14,14 +14,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +34,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +52,14 @@ import com.example.data.GenderOption
 import com.example.data.IndianStations
 import com.example.ui.TatkalUiState
 import com.example.ui.components.EmptyIllustrationCard
+import com.example.ui.components.PrepTicketPassCard
 import com.example.ui.components.StatusPill
 import com.example.ui.i18n.AppCopy
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.SpaceGroteskFamily
 import com.example.util.TatkalTimeUtil
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 private data class DeckFieldItem(
     val key: String,
@@ -75,6 +87,21 @@ fun SpeedDeckScreen(
 ) {
     val trip = state.activeTrip
     val passengers = state.activeTripPassengers
+
+    // Interactive Practice Rush Simulator (counts down 10.0s -> 0.0s locally)
+    var practiceRunning by remember { mutableStateOf(false) }
+    var practiceTenths by remember { mutableIntStateOf(100) }
+
+    LaunchedEffect(practiceRunning) {
+        if (practiceRunning) {
+            practiceTenths = 100
+            while (practiceTenths > 0 && practiceRunning) {
+                delay(100L)
+                practiceTenths -= 1
+            }
+            practiceRunning = false
+        }
+    }
 
     val deckItems = mutableListOf<DeckFieldItem>()
     if (trip != null) {
@@ -136,7 +163,7 @@ fun SpeedDeckScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp)
+                .widthIn(max = 760.dp)
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -227,6 +254,87 @@ fun SpeedDeckScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                // Practice 10s Rush Drill Card
+                item {
+                    val secText = String.format(Locale.US, "%.1fs", practiceTenths / 10f)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (practiceRunning) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else if (practiceTenths == 0) {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (practiceRunning) MaterialTheme.colorScheme.secondary
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Timer,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                                Column {
+                                    Text(
+                                        text = if (practiceRunning) "RUSH PRACTICE LIVE!"
+                                        else if (practiceTenths == 0) "WINDOW OPEN! (Practice)"
+                                        else "10s Rush Practice Drill",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        text = "Countdown: $secText",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = {
+                                    if (practiceRunning) {
+                                        practiceRunning = false
+                                        practiceTenths = 100
+                                    } else {
+                                        onResetChecked()
+                                        practiceRunning = true
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary
+                                ),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("practice_rush_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (practiceRunning) Icons.Rounded.Refresh else Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(if (practiceRunning) "Stop" else "Start")
+                            }
+                        }
+                    }
+                }
+
                 if (trip == null) {
                     item {
                         EmptyIllustrationCard(
@@ -239,8 +347,12 @@ fun SpeedDeckScreen(
                     }
                 } else {
                     item {
+                        PrepTicketPassCard(trip = trip, passengers = passengers)
+                    }
+
+                    item {
                         Text(
-                            text = "Quick reference sheet only — tap a row to mark it entered. (Clipboard & external links removed.)",
+                            text = "Tap each field to mark DONE as you enter it manually on official irctc.co.in.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -320,7 +432,6 @@ fun SpeedDeckScreen(
                 item { Spacer(modifier = Modifier.height(8.dp)) }
             }
 
-            // Static reference footer (zero external intents)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceVariant,

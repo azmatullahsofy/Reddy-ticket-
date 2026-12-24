@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class AppTab { HOME, TRIPS, PASSENGERS, DECK }
+enum class AppTab { HOME, TRIPS, PASSENGERS, DECK, TOOLS }
 
 data class TatkalUiState(
     val currentTab: AppTab = AppTab.HOME,
